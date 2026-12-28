@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>全民制作人：两年半模拟器 3D 版</title>
+  <link rel="stylesheet" href="style.css?v=7" />
+</head>
+<body>
+  <!-- Single reusable WebGL stage canvas (re-parented across title / game / ending) -->
+  <div id="shared-canvas-pool" style="display:none">
+    <canvas id="main-3d-canvas" width="900" height="560"></canvas>
+  </div>
+
+  <!-- ================= TITLE SCREEN ================= -->
+  <section id="screen-title" class="screen screen-title active">
+    <div id="title-3d-host" class="title-3d-host" title="拖动旋转 360° 视角！"></div>
+    <div class="title-overlay">
+      <div class="title-header-glass">
+        <span class="title-badge">★ WebGL 真 3D 渲染 · 零依赖离线可玩 ★</span>
+        <h1 class="title-logo">
+          <span class="title-sub">练习时长</span>
+          <span class="title-main">两年半模拟器 <em>3D</em></span>
+        </h1>
+        <p class="title-tagline">可 360° 拖拽环绕 3D 练习生舞台 · 三款真 3D 小游戏 · 8 种出道结局</p>
+      </div>
+
+      <div class="title-bottom-glass">
+        <div class="drag-hint">🖱️ 拖动 360° 旋转 · 一键动作秀：
+          <button class="pose-mini-btn" data-title-pose="tieshankao">💥 铁山靠</button>
+          <button class="pose-mini-btn active" data-title-pose="dribble_spin">🌀 运球转身</button>
+          <button class="pose-mini-btn" data-title-pose="eat">🍗 干饭</button>
+          <button class="pose-mini-btn" data-title-pose="rap">🎧 Rap</button>
+        </div>
+        <button id="btn-start-game" class="btn btn-primary btn-xl">✨ 开始 3D 两年半练习</button>
+        <div class="title-sub-actions">
+          <button id="btn-title-bball" class="btn btn-ghost">🏀 3D 投篮场</button>
+          <button id="btn-title-rhythm" class="btn btn-ghost">🎵 3D 节拍舞台</button>
+          <button id="btn-title-catch" class="btn btn-ghost">🍗 3D 接宝躲番茄</button>
+        </div>
+        <div class="title-footer">
+          <span id="title-best-record" class="best-pill">🏆 历史最高：尚未出道</span>
+          <span class="muted-note">善意玩梗 · 合成音效 · 纯原生 WebGL 3D</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= MAIN GAME SCREEN ================= -->
+  <section id="screen-game" class="screen screen-game">
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand-mini">
+          <span class="brand-dot"></span>
+          <span>两年半模拟器 <strong>3D</strong></span>
+        </div>
+        <div class="timeline-pill">
+          <span>第 <strong id="hud-month">1</strong> / 30 月</span>
+          <span class="timeline-sep">|</span>
+          <span class="timeline-elapsed" id="hud-duration">练习 0 月</span>
+        </div>
+        <div class="exam-pill" id="hud-exam-pill">
+          🎯 距考核 <strong>5</strong> 月
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-toggle-danmaku" class="icon-btn active">💬 <span>弹幕</span></button>
+        <button id="btn-toggle-sound" class="icon-btn active">🔊 <span>音效</span></button>
+        <button id="btn-open-shop" class="icon-btn">🛍️ <span>造型屋</span></button>
+        <button id="btn-open-ach" class="icon-btn">🏅 <span>图鉴</span> <em id="hud-ach-count" class="count-badge">0/12</em></button>
+        <button id="btn-restart-top" class="icon-btn danger-hover">↻ <span>重开</span></button>
+      </div>
+    </header>
+
+    <div class="month-progress-wrap">
+      <div class="month-progress-fill" id="month-progress-fill"></div>
+      <div class="milestone-mark" style="left: 20%">6</div>
+      <div class="milestone-mark" style="left: 40%">12</div>
+      <div class="milestone-mark" style="left: 60%">18</div>
+      <div class="milestone-mark" style="left: 80%">24</div>
+      <div class="milestone-mark final" style="left: 100%">30</div>
+    </div>
+
+    <main class="game-grid">
+      <!-- Left: Stats -->
+      <aside class="panel panel-stats">
+        <div class="panel-header">
+          <h2>练习生档案</h2>
+          <span class="rank-chip" id="hud-rank-chip">个人练习生</span>
+        </div>
+
+        <div class="resource-row">
+          <div class="res-box res-fame">
+            <span class="res-label">👥 粉丝热度</span>
+            <strong class="res-value" id="stat-fame">500</strong>
+          </div>
+          <div class="res-box res-cash">
+            <span class="res-label">💰 资金</span>
+            <strong class="res-value" id="stat-cash">600</strong>
+          </div>
+        </div>
+
+        <div class="gauge-group">
+          <div class="gauge-item" id="gauge-stamina-wrap">
+            <div class="gauge-head"><span>⚡ 体力</span><span class="gauge-val"><strong id="stat-stamina">100</strong>/100</span></div>
+            <div class="bar-track bar-stamina"><div class="bar-fill" id="bar-stamina"></div></div>
+          </div>
+          <div class="gauge-item" id="gauge-mood-wrap">
+            <div class="gauge-head"><span>😎 心态</span><span class="gauge-val"><strong id="stat-mood">80</strong>/100</span></div>
+            <div class="bar-track bar-mood"><div class="bar-fill" id="bar-mood"></div></div>
+          </div>
+          <div class="gauge-item">
+            <div class="gauge-head"><span>🔥 出圈梗值</span><span class="gauge-val"><strong id="stat-meme">15</strong>/100</span></div>
+            <div class="bar-track bar-meme"><div class="bar-fill" id="bar-meme"></div></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="skills-list">
+          <div class="skill-row">
+            <div class="skill-head"><span>🎤 唱功</span><strong id="stat-vocal">12</strong></div>
+            <div class="bar-track bar-vocal"><div class="bar-fill" id="bar-vocal"></div></div>
+          </div>
+          <div class="skill-row">
+            <div class="skill-head"><span>💃 舞技</span><strong id="stat-dance">12</strong></div>
+            <div class="bar-track bar-dance"><div class="bar-fill" id="bar-dance"></div></div>
+          </div>
+          <div class="skill-row">
+            <div class="skill-head"><span>🎧 Rap</span><strong id="stat-rap">10</strong></div>
+            <div class="bar-track bar-rap"><div class="bar-fill" id="bar-rap"></div></div>
+          </div>
+          <div class="skill-row">
+            <div class="skill-head"><span>🏀 球技</span><strong id="stat-basketball">15</strong></div>
+            <div class="bar-track bar-basketball"><div class="bar-fill" id="bar-basketball"></div></div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="gear-section">
+          <div class="gear-head">
+            <span>🎒 当前 3D 装备</span>
+            <button id="btn-gear-quick-shop" class="link-btn">去换装 →</button>
+          </div>
+          <div class="gear-chips" id="hud-gear-chips"></div>
+        </div>
+      </aside>
+
+      <!-- Center: Interactive 3D Stage -->
+      <section class="panel panel-stage">
+        <div class="stage-viewport" id="stage-viewport">
+          <div id="stage-3d-host" class="stage-3d-host" title="拖拽旋转 360°，滚轮缩放"></div>
+
+          <div class="stage-top-bar">
+            <span class="live-badge"><i class="live-dot"></i> 3D LIVE 舞台</span>
+            <div class="cam-pills">
+              <button class="cam-btn" data-cam="front">正面</button>
+              <button class="cam-btn" data-cam="close">特写</button>
+              <button class="cam-btn" data-cam="hero">仰拍</button>
+              <button class="cam-btn active" data-cam="orbit">自动环绕</button>
+            </div>
+          </div>
+
+          <div class="danmaku-layer" id="danmaku-layer" aria-hidden="true"></div>
+
+          <div class="speech-bubble" id="speech-bubble">全民制作人们大家好，3D 舞台已就绪，拖我转圈圈！</div>
+
+          <div class="stage-bottom-badge" id="stage-mood-tag">状态：干劲满满 · 拖动旋转 360°</div>
+
+          <div class="float-layer" id="float-layer"></div>
+        </div>
+
+        <div class="arcade-strip">
+          <span class="arcade-label">💃 3D 动作秀</span>
+          <div class="arcade-btns">
+            <button class="pose-btn" data-pose="tieshankao">💥 铁山靠</button>
+            <button class="pose-btn" data-pose="dribble_spin">🌀 转身</button>
+            <button class="pose-btn" data-pose="dance">🕺 热舞</button>
+            <button class="pose-btn" data-pose="sing">🎤 开麦</button>
+            <button class="pose-btn" data-pose="rap">🎧 Rap</button>
+            <button class="pose-btn" data-pose="eat">🍗 干饭</button>
+            <button class="pose-btn" data-pose="live">💗 直播</button>
+            <button class="pose-btn" data-pose="superstar">👑 商演</button>
+          </div>
+        </div>
+
+        <div class="arcade-strip">
+          <span class="arcade-label">🎮 3D 自由练手</span>
+          <div class="arcade-btns">
+            <button class="arcade-btn" data-practice="basketball">🏀 3D 投篮</button>
+            <button class="arcade-btn" data-practice="rhythm">🎵 3D 节拍</button>
+            <button class="arcade-btn" data-practice="catch">🍗 3D 接宝</button>
+          </div>
+        </div>
+
+        <div class="stage-log" id="stage-log"></div>
+      </section>
+
+      <!-- Right: Monthly Actions -->
+      <aside class="panel panel-actions">
+        <div class="panel-header">
+          <h2>本月行程</h2>
+          <span class="action-hint">每次行动 +1 月</span>
+        </div>
+        <div class="action-grid" id="action-grid"></div>
+        <div class="action-tip">
+          💡 拖动 3D 舞台可 360° 欣赏换装与动作！每 6 个月触发一次真 3D 舞台/球场考核。
+        </div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ================= EVENT MODAL ================= -->
+  <div id="modal-event" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card event-card">
+      <div class="event-tag" id="event-tag">🔥 突发热搜</div>
+      <div class="event-icon" id="event-icon">🏀</div>
+      <h3 class="event-title" id="event-title">事件标题</h3>
+      <p class="event-desc" id="event-desc"></p>
+      <div class="event-choices" id="event-choices"></div>
+      <div class="event-result hidden" id="event-result">
+        <div class="event-result-text" id="event-result-text"></div>
+        <div class="event-result-deltas" id="event-result-deltas"></div>
+        <button id="btn-event-close" class="btn btn-primary">继续行程 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= EXAM MODAL ================= -->
+  <div id="modal-exam" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card exam-card">
+      <div class="event-tag gold">🏆 3D 阶段考核来临</div>
+      <div class="event-icon" id="exam-icon">🌟</div>
+      <h3 class="event-title" id="exam-title">考核</h3>
+      <p class="event-desc" id="exam-desc"></p>
+      <div id="exam-picker" class="exam-picker hidden">
+        <button class="exam-pick-btn active" data-game="rhythm">🎵 3D 节拍舞台</button>
+        <button class="exam-pick-btn" data-game="basketball">🏀 3D 铁山靠投篮</button>
+        <button class="exam-pick-btn" data-game="catch">🍗 3D 接宝躲番茄</button>
+      </div>
+      <div class="exam-actions">
+        <button id="btn-exam-play" class="btn btn-primary btn-lg">🚀 登台开战！</button>
+        <button id="btn-exam-skip" class="btn btn-ghost">自动结算（按属性评分）</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3D MINIGAME MODAL ================= -->
+  <div id="modal-minigame" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card minigame-card">
+      <div class="mg-header">
+        <div>
+          <span class="mg-badge" id="mg-badge">WebGL 3D</span>
+          <h3 id="mg-title">🏀 3D 铁山靠投篮</h3>
+        </div>
+        <div class="mg-hud">
+          <div class="mg-stat"><span>得分</span><strong id="mg-score">0</strong></div>
+          <div class="mg-stat"><span>连击</span><strong id="mg-combo">0</strong></div>
+          <div class="mg-stat"><span>时间</span><strong id="mg-time">24</strong></div>
+          <button id="btn-mg-close" class="icon-btn sm">✕ 退出</button>
+        </div>
+      </div>
+
+      <div class="mg-canvas-wrap">
+        <canvas id="mg-gl-canvas" width="760" height="420"></canvas>
+        <canvas id="mg-overlay-canvas" width="760" height="420"></canvas>
+        <div class="mg-countdown hidden" id="mg-countdown">3</div>
+        <div class="mg-finish hidden" id="mg-finish">
+          <div class="mg-finish-rank" id="mg-finish-rank">S</div>
+          <h4 id="mg-finish-title">演出炸裂！</h4>
+          <p id="mg-finish-stats"></p>
+          <div class="mg-finish-rewards" id="mg-finish-rewards"></div>
+          <div class="mg-finish-btns">
+            <button id="btn-mg-retry" class="btn btn-ghost">再玩一次</button>
+            <button id="btn-mg-done" class="btn btn-primary">收下奖励 →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="mg-footer">
+        <div class="mg-controls-hint" id="mg-controls-hint">操作提示</div>
+        <button id="btn-mg-start" class="btn btn-primary">开始 3D 挑战 ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 3D SHOP MODAL ================= -->
+  <div id="modal-shop" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card shop-card">
+      <div class="modal-top">
+        <div>
+          <h3>🛍️ 3D 练习生造型屋</h3>
+          <p class="modal-sub">购置装备立即在左侧 3D 试衣间与舞台实时换装！</p>
+        </div>
+        <div class="shop-wallet">
+          <span>💰 资金：<strong id="shop-cash">600</strong></span>
+          <button id="btn-shop-close" class="icon-btn sm">✕</button>
+        </div>
+      </div>
+      <div class="shop-body">
+        <div class="shop-preview">
+          <div class="shop-preview-stage">
+            <canvas id="shop-3d-canvas" width="220" height="250"></canvas>
+          </div>
+          <p class="shop-preview-note">3D 实时旋转试衣间</p>
+        </div>
+        <div class="shop-items" id="shop-items"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ACHIEVEMENTS MODAL ================= -->
+  <div id="modal-ach" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card ach-card">
+      <div class="modal-top">
+        <div>
+          <h3>🏅 名场面图鉴</h3>
+          <p class="modal-sub">收集专属称号与经典名场面（本地永久保存）</p>
+        </div>
+        <div class="shop-wallet">
+          <span id="ach-progress-text">0 / 12</span>
+          <button id="btn-ach-close" class="icon-btn sm">✕</button>
+        </div>
+      </div>
+      <div class="ach-grid" id="ach-grid"></div>
+    </div>
+  </div>
+
+  <!-- ================= ENDING SCREEN ================= -->
+  <section id="screen-ending" class="screen screen-ending">
+    <div class="ending-card">
+      <div class="ending-header">
+        <span class="event-tag gold" id="ending-badge">🎉 两年半毕业考核</span>
+        <div class="ending-rank-wrap">
+          <span class="ending-rank" id="ending-rank">S</span>
+          <div>
+            <h2 class="ending-title" id="ending-title">断层 C 位 · 全民顶流</h2>
+            <p class="ending-score-line">综合出道评分：<strong id="ending-score">0</strong> <span id="ending-new-record" class="new-record hidden">NEW BEST!</span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ending-grid">
+        <div class="ending-visual">
+          <div class="ending-avatar-box" id="ending-3d-host"></div>
+          <p class="ending-epilogue" id="ending-epilogue"></p>
+        </div>
+        <div class="ending-stats-box">
+          <canvas id="radar-canvas" width="320" height="260"></canvas>
+          <div class="ending-kpis" id="ending-kpis"></div>
+        </div>
+      </div>
+
+      <div class="ending-ach-row" id="ending-ach-row"></div>
+
+      <div class="ending-actions">
+        <button id="btn-ending-replay" class="btn btn-primary btn-lg">🔄 再来一局两年半</button>
+        <button id="btn-ending-copy" class="btn btn-ghost btn-lg">📋 复制战绩海报文案</button>
+        <button id="btn-ending-title" class="btn btn-ghost">返回标题页</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast-container" class="toast-container"></div>
+
+  <script src="data.js?v=9"></script>
+  <script src="audio.js?v=9"></script>
+  <script src="gl3d.js?v=9"></script>
+  <script src="character3d.js?v=9"></script>
+  <script src="minigames3d.js?v=9"></script>
+  <script src="game.js?v=9"></script>
+</body>
+</html>
