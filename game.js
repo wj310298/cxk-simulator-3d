@@ -649,6 +649,8 @@
         cd.classList.add('hidden'); AUDIO.countdown(true);
         const buffs = getBuffs();
         const scoreBonus = mgCtx.type === 'basketball' ? buffs.mgBballBonus : mgCtx.type === 'rhythm' ? buffs.mgRhythmBonus : 0;
+        // Duck BGM during Rhythm mini-game so beats never clash!
+        if (mgCtx.type === 'rhythm') AUDIO.setBgmDucked(true);
         MG3D.start(mgCtx.type, mgRenderer, $('mg-overlay-canvas'), {
           equipped: state.equipped, difficulty: mgCtx.difficulty, scoreBonus
         }, {
@@ -690,6 +692,7 @@
   function closeMinigameModal(commitExam = false) {
     clearInterval(countdownTimer); countdownTimer = null;
     MG3D.stop();
+    AUDIO.setBgmDucked(false);
     mgOpen = false;
     $('mg-countdown').classList.add('hidden');
     $('modal-minigame').classList.remove('open');
@@ -886,6 +889,36 @@
       e.currentTarget.firstChild.textContent = next ? '🔊 ' : '🔇 ';
       if (next) AUDIO.click();
     });
+
+    function syncBgmButtons() {
+      const tr = AUDIO.getBgmTrack();
+      const lbl = AUDIO.getBgmLabel();
+      const active = tr !== 'off';
+      const topBtn = $('btn-toggle-bgm');
+      if (topBtn) {
+        topBtn.classList.toggle('active', active);
+        topBtn.querySelector('span').textContent = lbl;
+      }
+      const titleBtn = $('btn-title-bgm');
+      if (titleBtn) {
+        titleBtn.classList.toggle('active', active);
+        titleBtn.textContent = active ? `🎵 ${lbl}` : '🔇 BGM 关';
+      }
+    }
+    function handleCycleBgm() {
+      if (!AUDIO.isBgmPlaying() && AUDIO.getBgmTrack() !== 'off' && AUDIO.isEnabled()) {
+        AUDIO.startBgm();
+        syncBgmButtons();
+        toast(`🎵 已播放原创 BGM：${AUDIO.getBgmLabel()}`);
+        return;
+      }
+      const next = AUDIO.cycleBgm();
+      syncBgmButtons();
+      toast(next === 'off' ? '🔇 已关闭 8-bit BGM' : `🎵 已切换原创 BGM：${AUDIO.getBgmLabel()}`);
+    }
+    $('btn-toggle-bgm').addEventListener('click', handleCycleBgm);
+    $('btn-title-bgm').addEventListener('click', handleCycleBgm);
+    syncBgmButtons();
     $('btn-open-shop').addEventListener('click', openShop);
     $('btn-gear-quick-shop').addEventListener('click', openShop);
     $('btn-shop-close').addEventListener('click', () => { shopOpen = false; $('modal-shop').classList.remove('open'); AUDIO.click(); });
